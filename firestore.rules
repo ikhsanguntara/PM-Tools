@@ -1,0 +1,54 @@
+rules_version = '2';
+service cloud.firestore {
+  match /databases/{database}/documents {
+    // Helper functions
+    function isAuthenticated() {
+      return request.auth != null;
+    }
+    function hasRole(role) {
+      return isAuthenticated() && request.auth.token.role == role;
+    }
+    function isAdmin() { return hasRole('Admin'); }
+    function isPM() { return hasRole('PM'); }
+    function isSiteManager() { return hasRole('SiteManager'); }
+    function isAdminOrPM() { return isAdmin() || isPM(); }
+    
+    // Projects
+    match /projects/{projectId} {
+      allow read: if isAuthenticated();
+      allow create, delete: if isAdminOrPM();
+      allow update: if isAdminOrPM();
+      
+      // Work Items
+      match /workItems/{itemId} {
+        allow read: if isAuthenticated();
+        allow create, delete: if isAdminOrPM();
+        allow update: if isAdminOrPM() || isSiteManager();
+      }
+      
+      // Weeks
+      match /weeks/{weekId} {
+        allow read: if isAuthenticated();
+        allow write: if isAdminOrPM();
+      }
+      
+      // Kanban Columns
+      match /kanbanColumns/{colId} {
+        allow read: if isAuthenticated();
+        allow write: if isAdminOrPM();
+      }
+      
+      // Summary
+      match /summary/{docId} {
+        allow read: if isAuthenticated();
+        allow write: if isAdminOrPM();
+      }
+    }
+    
+    // Users (for user management)
+    match /users/{userId} {
+      allow read: if isAuthenticated();
+      allow write: if isAdmin();
+    }
+  }
+}
